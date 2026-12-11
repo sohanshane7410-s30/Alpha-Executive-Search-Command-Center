@@ -4,6 +4,15 @@ from pathlib import Path
 
 DB_PATH = Path("alpha_executive_search.db")
 
+RESEARCH_STATUSES = [
+    "New",
+    "Researching",
+    "Verification Pending",
+    "Verified",
+    "Shortlisted",
+    "Archived"
+]
+
 
 def get_connection():
     return sqlite3.connect(DB_PATH, check_same_thread=False)
@@ -54,9 +63,34 @@ def get_executives():
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("SELECT * FROM executives ORDER BY id DESC")
-    records = cursor.fetchall()
+    cursor.execute("""
+        SELECT * FROM executives ORDER BY id DESC
+    """)
 
+    records = cursor.fetchall()
     conn.close()
+
     return records
+
+
+def update_research_status(executive_id, status):
+    if status not in RESEARCH_STATUSES:
+        raise ValueError("Invalid research status.")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        UPDATE executives
+        SET research_status = ?
+        WHERE id = ?
+    """, (status, executive_id))
+
+    updated = cursor.rowcount
+
+    conn.commit()
+    conn.close()
+
+    return updated > 0
+
 
