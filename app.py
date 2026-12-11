@@ -1,14 +1,9 @@
 
 import streamlit as st
 import pandas as pd
+import importlib
 
 from database import initialize_database, get_executives
-
-from executive_discovery import executive_discovery_page
-from executive_directory import executive_directory_page
-from research_tracker import research_tracker_page
-from intelligence_research import intelligence_research_page
-from research_quality import research_quality_page
 
 
 st.set_page_config(
@@ -27,7 +22,6 @@ initialize_database()
 
 st.markdown("""
 <style>
-
 .stApp {
     background:
         radial-gradient(circle at top right, #142b46 0%, transparent 35%),
@@ -57,13 +51,9 @@ p, label, span {
     border: 1px solid #42d9ff;
     border-radius: 9px;
     font-weight: 700;
-    transition: 0.2s ease;
 }
 
-.stButton > button:hover,
-.stFormSubmitButton > button:hover,
-.stDownloadButton > button:hover {
-    background: linear-gradient(90deg, #12b8d4, #087eae);
+.stButton > button:hover {
     border: 1px solid white;
     transform: translateY(-2px);
 }
@@ -83,13 +73,50 @@ p, label, span {
 hr {
     border-color: #245575;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
 
 # --------------------------------------------------
-# SIDEBAR NAVIGATION
+# MODULE LOADER
+# --------------------------------------------------
+
+def load_page(module_name, function_name):
+
+    try:
+        module = importlib.import_module(module_name)
+        page_function = getattr(module, function_name)
+        page_function()
+
+    except ModuleNotFoundError as error:
+
+        st.error("A required Python module could not be found.")
+
+        st.code(str(error))
+
+        st.warning(
+            f"Check that {module_name}.py exists in the main "
+            "GitHub repository folder and that its imports are installed."
+        )
+
+    except AttributeError as error:
+
+        st.error("The expected page function was not found.")
+        st.code(str(error))
+
+        st.info(
+            f"Check that {module_name}.py contains "
+            f"def {function_name}():"
+        )
+
+    except Exception as error:
+
+        st.error("This page encountered an unexpected error.")
+        st.code(str(error))
+
+
+# --------------------------------------------------
+# SIDEBAR
 # --------------------------------------------------
 
 st.sidebar.markdown("# ALPHA")
@@ -117,21 +144,6 @@ st.sidebar.caption("Portfolio Demonstration Platform")
 
 
 # --------------------------------------------------
-# DATA
-# --------------------------------------------------
-
-executives = get_executives()
-
-total_executives = len(executives)
-
-status_counts = {}
-
-for executive in executives:
-    status = executive[10] or "New"
-    status_counts[status] = status_counts.get(status, 0) + 1
-
-
-# --------------------------------------------------
 # COMMAND DASHBOARD
 # --------------------------------------------------
 
@@ -146,24 +158,22 @@ if page == "Command Dashboard":
 
     st.markdown("---")
 
+    executives = get_executives()
+
+    total_executives = len(executives)
+
+    status_counts = {}
+
+    for executive in executives:
+        status = executive[10] or "New"
+        status_counts[status] = status_counts.get(status, 0) + 1
+
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric("Executives Discovered", total_executives)
-
-    col2.metric(
-        "Researching",
-        status_counts.get("Researching", 0)
-    )
-
-    col3.metric(
-        "Verified",
-        status_counts.get("Verified", 0)
-    )
-
-    col4.metric(
-        "Shortlisted",
-        status_counts.get("Shortlisted", 0)
-    )
+    col2.metric("Researching", status_counts.get("Researching", 0))
+    col3.metric("Verified", status_counts.get("Verified", 0))
+    col4.metric("Shortlisted", status_counts.get("Shortlisted", 0))
 
     st.markdown("---")
 
@@ -207,7 +217,7 @@ if page == "Command Dashboard":
 
         st.info(
             "No executives have been added yet. "
-            "Start by opening Executive Discovery."
+            "Start with Executive Discovery."
         )
 
     st.markdown("---")
@@ -217,26 +227,24 @@ if page == "Command Dashboard":
     col1, col2 = st.columns(2)
 
     with col1:
-
         st.markdown("### 01 — Executive Discovery")
-        st.write("Build a structured directory of leadership candidates.")
+        st.write("Register leadership candidates.")
 
         st.markdown("### 02 — Executive Directory")
         st.write("Search and examine executive profiles.")
 
         st.markdown("### 03 — Research Tracker")
-        st.write("Monitor the progress of executive research.")
+        st.write("Monitor research progress.")
 
     with col2:
-
         st.markdown("### 04 — Intelligence Research")
-        st.write("Record findings, sources, confidence, and verification.")
+        st.write("Record findings and supporting sources.")
 
         st.markdown("### 05 — Research Quality Audit")
-        st.write("Review documentation gaps and evidence records.")
+        st.write("Review documentation gaps and verification.")
 
-        st.markdown("### 06 — Future Intelligence Modules")
-        st.write("Talent mapping, evidence analysis, and opportunity matching.")
+        st.markdown("### 06 — Future Modules")
+        st.write("Talent mapping and opportunity matching.")
 
 
 # --------------------------------------------------
@@ -245,7 +253,10 @@ if page == "Command Dashboard":
 
 elif page == "Executive Discovery":
 
-    executive_discovery_page()
+    load_page(
+        "executive_discovery",
+        "executive_discovery_page"
+    )
 
 
 # --------------------------------------------------
@@ -254,7 +265,10 @@ elif page == "Executive Discovery":
 
 elif page == "Executive Directory":
 
-    executive_directory_page()
+    load_page(
+        "executive_directory",
+        "executive_directory_page"
+    )
 
 
 # --------------------------------------------------
@@ -263,7 +277,10 @@ elif page == "Executive Directory":
 
 elif page == "Research Tracker":
 
-    research_tracker_page()
+    load_page(
+        "research_tracker",
+        "research_tracker_page"
+    )
 
 
 # --------------------------------------------------
@@ -272,7 +289,10 @@ elif page == "Research Tracker":
 
 elif page == "Intelligence Research":
 
-    intelligence_research_page()
+    load_page(
+        "intelligence_research",
+        "intelligence_research_page"
+    )
 
 
 # --------------------------------------------------
@@ -281,7 +301,10 @@ elif page == "Intelligence Research":
 
 elif page == "Research Quality Audit":
 
-    research_quality_page()
+    load_page(
+        "research_quality",
+        "research_quality_page"
+    )
 
 
 # --------------------------------------------------
@@ -294,27 +317,31 @@ elif page == "About Project":
 
     st.write(
         "The Alpha Executive Search Command Center is a portfolio "
-        "demonstration project designed to organize executive discovery, "
-        "research, and talent intelligence workflows."
+        "demonstration project for executive discovery, research, "
+        "and talent intelligence."
     )
 
     st.subheader("Current Capabilities")
 
     st.markdown("""
-    - Executive discovery and profile creation
+    - Executive discovery and profile registration
     - Executive directory and search
     - Research pipeline tracking
     - Structured intelligence research
-    - Source URL recording
-    - Research confidence assessment
-    - Verification status tracking
-    - Research documentation quality audits
+    - Source recording
+    - Confidence assessment
+    - Verification tracking
+    - Research documentation audits
     - CSV audit exports
     """)
 
     st.warning(
-        "This platform organizes research records. It does not independently "
-        "verify claims or establish that a source is reliable."
+        "The platform organizes research records. It does not "
+        "independently verify claims or source reliability."
     )
 
-    st.caption("Built as an executive research portfolio project.")
+    st.caption("Alpha Executive Search Command Center")
+
+
+st.sidebar.markdown("---")
+st.sidebar.caption("SYSTEM VERSION 2.0")
