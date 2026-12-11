@@ -3,14 +3,12 @@ import streamlit as st
 import pandas as pd
 
 from database import initialize_database, get_executives
+
 from executive_discovery import executive_discovery_page
 from executive_directory import executive_directory_page
 from research_tracker import research_tracker_page
+from intelligence_research import intelligence_research_page
 
-
-# ==========================================
-# PAGE CONFIGURATION
-# ==========================================
 
 st.set_page_config(
     page_title="Alpha Executive Search Command Center",
@@ -19,169 +17,83 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-
-# ==========================================
-# DATABASE INITIALIZATION
-# ==========================================
-
 initialize_database()
 
 
-# ==========================================
-# FUTURISTIC DESIGN SYSTEM
-# ==========================================
+# --------------------------------------------------
+# DESIGN SYSTEM
+# --------------------------------------------------
 
 st.markdown("""
 <style>
 
-/* Main background */
-
 .stApp {
     background:
-        radial-gradient(circle at top right, #142c50 0%, transparent 35%),
-        linear-gradient(135deg, #070b18, #101a32);
-    color: #ffffff;
+        radial-gradient(circle at top right, #142b46 0%, transparent 35%),
+        linear-gradient(135deg, #07111f, #0b1628 55%, #101d33);
+    color: #f0f6ff;
 }
-
-/* Main content */
-
-[data-testid="stMain"] {
-    background: transparent;
-}
-
-/* Headings */
-
-.stApp h1,
-.stApp h2,
-.stApp h3,
-.stApp h4,
-.stApp h5,
-.stApp h6 {
-    color: #65d5ff !important;
-    font-weight: 800 !important;
-    opacity: 1 !important;
-}
-
-/* Heading sizes */
-
-.stApp h1 {
-    font-size: 38px !important;
-}
-
-.stApp h2 {
-    font-size: 29px !important;
-}
-
-.stApp h3 {
-    font-size: 22px !important;
-}
-
-/* Text visibility */
-
-.stApp p,
-.stApp label,
-.stApp li,
-.stApp [data-testid="stMarkdownContainer"] {
-    color: #e5edf9;
-}
-
-/* Captions */
-
-[data-testid="stCaptionContainer"] {
-    color: #a9bfd8 !important;
-}
-
-/* Sidebar */
 
 [data-testid="stSidebar"] {
-    background: #091326;
-    border-right: 1px solid #245078;
+    background: linear-gradient(180deg, #081321, #101f35);
+    border-right: 1px solid #1d4963;
 }
 
-[data-testid="stSidebar"] h1,
-[data-testid="stSidebar"] h2,
-[data-testid="stSidebar"] h3 {
-    color: #65d5ff !important;
+h1, h2, h3 {
+    color: #55d9ff !important;
+    font-weight: 800 !important;
 }
 
-/* Metrics */
-
-[data-testid="stMetric"] {
-    background: linear-gradient(145deg, #172943, #101c32);
-    padding: 22px;
-    border: 1px solid #245078;
-    border-radius: 14px;
-    box-shadow: 0 4px 18px rgba(0, 150, 255, 0.08);
+p, label, span {
+    color: #dce9f7;
 }
-
-[data-testid="stMetricLabel"] {
-    color: #b9cce5 !important;
-}
-
-[data-testid="stMetricValue"] {
-    color: #ffffff !important;
-}
-
-/* Input fields */
-
-.stTextInput input,
-.stTextArea textarea,
-.stNumberInput input {
-    background: #17243d !important;
-    color: #ffffff !important;
-    border: 1px solid #31567d !important;
-}
-
-/* Buttons */
 
 .stButton > button,
 .stFormSubmitButton > button {
-    background: linear-gradient(90deg, #0878c9, #13b9e9);
-    color: #ffffff !important;
-    border: none;
+    background: linear-gradient(90deg, #087eae, #12b8d4);
+    color: white;
+    border: 1px solid #42d9ff;
     border-radius: 9px;
-    font-weight: bold;
-    transition: 0.3s ease;
+    font-weight: 700;
+    transition: 0.2s ease;
 }
 
 .stButton > button:hover,
 .stFormSubmitButton > button:hover {
-    box-shadow: 0 0 20px #13b9e9;
+    background: linear-gradient(90deg, #12b8d4, #087eae);
+    border: 1px solid white;
     transform: translateY(-2px);
 }
 
-/* Dividers */
-
-hr {
-    border-color: #245078 !important;
+[data-testid="stMetric"] {
+    background: rgba(17, 43, 68, 0.8);
+    border: 1px solid #245575;
+    padding: 18px;
+    border-radius: 12px;
 }
-
-/* Dataframes */
 
 [data-testid="stDataFrame"] {
-    border: 1px solid #245078;
+    border: 1px solid #245575;
     border-radius: 10px;
 }
 
-/* Success messages */
-
-[data-testid="stAlert"] {
-    border-radius: 10px;
+hr {
+    border-color: #245575;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
 
-# ==========================================
+# --------------------------------------------------
 # SIDEBAR NAVIGATION
-# ==========================================
+# --------------------------------------------------
 
-st.sidebar.markdown("# 🎯 ALPHA")
+st.sidebar.markdown("# ALPHA")
 st.sidebar.markdown("### EXECUTIVE INTELLIGENCE")
-st.sidebar.caption("STRATEGIC TALENT DISCOVERY")
+st.sidebar.caption("Research and Talent Discovery Platform")
 
-st.sidebar.divider()
+st.sidebar.markdown("---")
 
 page = st.sidebar.radio(
     "COMMAND NAVIGATION",
@@ -190,68 +102,68 @@ page = st.sidebar.radio(
         "Executive Discovery",
         "Executive Directory",
         "Research Tracker",
+        "Intelligence Research",
         "About Project"
     ]
 )
 
-st.sidebar.divider()
-
-st.sidebar.markdown("**SYSTEM STATUS**")
-st.sidebar.success("Platform Online")
-
-st.sidebar.caption("ALPHA EXECUTIVE SEARCH")
-st.sidebar.caption("VERSION 1.0")
+st.sidebar.markdown("---")
+st.sidebar.caption("ALPHA EXECUTIVE SEARCH COMMAND CENTER")
+st.sidebar.caption("Portfolio Demonstration Platform")
 
 
-# ==========================================
-# LOAD EXECUTIVE RECORDS
-# ==========================================
+# --------------------------------------------------
+# DATA
+# --------------------------------------------------
 
 executives = get_executives()
 
+total_executives = len(executives)
 
-# ==========================================
+status_counts = {}
+
+for executive in executives:
+    status = executive[10] or "New"
+    status_counts[status] = status_counts.get(status, 0) + 1
+
+
+# --------------------------------------------------
 # COMMAND DASHBOARD
-# ==========================================
+# --------------------------------------------------
 
 if page == "Command Dashboard":
 
-    st.title("ALPHA EXECUTIVE SEARCH")
-    st.header("COMMAND CENTER")
+    st.title("ALPHA EXECUTIVE SEARCH COMMAND CENTER")
 
-    st.markdown(
-        "Strategic Leadership Discovery & Intelligence Platform"
+    st.caption(
+        "A structured intelligence platform for executive discovery, "
+        "research, and talent assessment."
     )
 
-    st.divider()
+    st.markdown("---")
 
-    # Main metrics
+    col1, col2, col3, col4 = st.columns(4)
 
-    col1, col2, col3 = st.columns(3)
+    col1.metric("Executives Discovered", total_executives)
 
-    with col1:
-        st.metric(
-            "EXECUTIVES DISCOVERED",
-            len(executives)
-        )
+    col2.metric(
+        "Researching",
+        status_counts.get("Researching", 0)
+    )
 
-    with col2:
-        st.metric(
-            "DATABASE STATUS",
-            "CONNECTED"
-        )
+    col3.metric(
+        "Verified",
+        status_counts.get("Verified", 0)
+    )
 
-    with col3:
-        st.metric(
-            "PLATFORM STATUS",
-            "OPERATIONAL"
-        )
+    col4.metric(
+        "Shortlisted",
+        status_counts.get("Shortlisted", 0)
+    )
 
-    st.divider()
+    st.markdown("---")
 
-    # Executive overview
-
-    st.header("EXECUTIVE INTELLIGENCE OVERVIEW")
+    st.subheader("Executive Intelligence Overview")
 
     if executives:
 
@@ -290,121 +202,101 @@ if page == "Command Dashboard":
     else:
 
         st.info(
-            "No executives registered yet. "
-            "Open Executive Discovery to register your first executive."
+            "No executives have been added yet. "
+            "Start by opening Executive Discovery."
         )
 
-    st.divider()
+    st.markdown("---")
 
-    # Platform modules
-
-    st.header("INTELLIGENCE MODULES")
+    st.subheader("Intelligence Modules")
 
     col1, col2 = st.columns(2)
 
     with col1:
-        st.success("01 — Executive Discovery")
-        st.caption("Register and identify leadership talent.")
+
+        st.markdown("### 01 — Executive Discovery")
+        st.write("Build a structured directory of leadership candidates.")
+
+        st.markdown("### 02 — Executive Directory")
+        st.write("Search and examine executive profiles.")
+
+        st.markdown("### 03 — Research Tracker")
+        st.write("Monitor the progress of executive research.")
 
     with col2:
-        st.success("02 — Executive Directory")
-        st.caption("Search and investigate executive profiles.")
 
-    col3, col4 = st.columns(2)
+        st.markdown("### 04 — Intelligence Research")
+        st.write("Record findings, sources, confidence, and verification.")
 
-    with col3:
-        st.success("03 — Research Tracker")
-        st.caption("Monitor investigation progress.")
-
-    with col4:
-        st.info("04 — Executive Intelligence")
-        st.caption("Advanced research module under development.")
-
-    col5, col6 = st.columns(2)
-
-    with col5:
-        st.info("05 — Evidence Verification")
-        st.caption("Verify achievements and supporting evidence.")
-
-    with col6:
-        st.info("06 — Strategic Talent Mapping")
-        st.caption("Map exceptional leaders across organizations.")
+        st.markdown("### 05 — Future Intelligence Modules")
+        st.write("Talent mapping, evidence analysis, and opportunity matching.")
 
 
-# ==========================================
+# --------------------------------------------------
 # EXECUTIVE DISCOVERY
-# ==========================================
+# --------------------------------------------------
 
 elif page == "Executive Discovery":
 
     executive_discovery_page()
 
 
-# ==========================================
+# --------------------------------------------------
 # EXECUTIVE DIRECTORY
-# ==========================================
+# --------------------------------------------------
 
 elif page == "Executive Directory":
 
     executive_directory_page()
 
 
-# ==========================================
+# --------------------------------------------------
 # RESEARCH TRACKER
-# ==========================================
+# --------------------------------------------------
 
 elif page == "Research Tracker":
 
     research_tracker_page()
 
 
-# ==========================================
+# --------------------------------------------------
+# INTELLIGENCE RESEARCH
+# --------------------------------------------------
+
+elif page == "Intelligence Research":
+
+    intelligence_research_page()
+
+
+# --------------------------------------------------
 # ABOUT PROJECT
-# ==========================================
+# --------------------------------------------------
 
 elif page == "About Project":
 
-    st.title("ABOUT ALPHA EXECUTIVE SEARCH")
+    st.title("ABOUT THE COMMAND CENTER")
 
-    st.header("Executive Intelligence Platform")
+    st.write(
+        "The Alpha Executive Search Command Center is a portfolio "
+        "demonstration project designed to organize executive discovery, "
+        "research, and talent intelligence workflows."
+    )
 
-    st.markdown("""
-    Alpha Executive Search Command Center is an integrated
-    executive research and strategic talent discovery platform.
-
-    Its purpose is to help researchers:
-
-    - Discover exceptional leaders.
-    - Investigate executive backgrounds.
-    - Evaluate leadership achievements.
-    - Map strategic talent markets.
-    - Verify evidence and claims.
-    - Build executive relationships.
-    - Match executives to strategic opportunities.
-    """)
-
-    st.divider()
-
-    st.header("TECHNOLOGY STACK")
+    st.subheader("Current Capabilities")
 
     st.markdown("""
-    - Python
-    - Streamlit
-    - SQLite
-    - Pandas
-    - Plotly
+    - Executive discovery and profile creation
+    - Executive directory and search
+    - Research pipeline tracking
+    - Structured intelligence research
+    - Source URL recording
+    - Research confidence assessment
+    - Verification status tracking
     """)
 
-    st.divider()
+    st.warning(
+        "This platform organizes research records. It does not independently "
+        "verify claims or establish that a source is reliable."
+    )
 
-    st.header("DEVELOPMENT PRINCIPLES")
-
-    st.markdown("""
-    - Evidence-based research.
-    - Transparent evaluation.
-    - Structured executive intelligence.
-    - Responsible data management.
-    - Reliable and maintainable software.
-    """)
-
-    st.success("Alpha Executive Search platform is operational.")
+    st.caption("Built as an executive research portfolio project.")
