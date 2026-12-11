@@ -1,142 +1,103 @@
 
 import streamlit as st
-import pandas as pd
 import database
 
 
-def executive_directory_page():
+def executive_discovery_page():
+    st.title("Executive Discovery")
+    st.subheader("Register and organize executive profiles")
 
-    st.title("EXECUTIVE DIRECTORY")
-    st.caption("Search and examine executive intelligence profiles.")
-
-    st.markdown("---")
-
-    executives = database.get_executives()
-
-    if not executives:
-        st.info("No executives registered yet. Use Executive Discovery first.")
-        return
-
-    columns = [
-        "ID",
-        "Name",
-        "Current Title",
-        "Organization",
-        "Industry",
-        "Experience",
-        "Team Size",
-        "Achievements",
-        "Technical Expertise",
-        "Business Impact",
-        "Research Status"
-    ]
-
-    df = pd.DataFrame(executives, columns=columns)
-
-    st.subheader("Search Executive Database")
-
-    search = st.text_input(
-        "Search by name, title, or organization",
-        placeholder="Enter search terms..."
+    st.write(
+        "Add an executive to the command center. "
+        "Use fictional information for this application test."
     )
 
-    industries = sorted(
-        df["Industry"].fillna("").astype(str).unique().tolist()
-    )
+    with st.form("executive_discovery_form"):
+        st.markdown("### Executive Profile")
 
-    industry_filter = st.selectbox(
-        "Industry",
-        ["All"] + industries
-    )
+        name = st.text_input("Full Name")
+        current_title = st.text_input("Current Title")
+        organization = st.text_input("Organization")
 
-    filtered = df.copy()
-
-    if search.strip():
-        mask = (
-            filtered["Name"].fillna("").astype(str).str.contains(
-                search, case=False, regex=False
-            )
-            |
-            filtered["Current Title"].fillna("").astype(str).str.contains(
-                search, case=False, regex=False
-            )
-            |
-            filtered["Organization"].fillna("").astype(str).str.contains(
-                search, case=False, regex=False
-            )
-        )
-        filtered = filtered[mask]
-
-    if industry_filter != "All":
-        filtered = filtered[
-            filtered["Industry"] == industry_filter
-        ]
-
-    col1, col2 = st.columns(2)
-    col1.metric("Total Executives", len(df))
-    col2.metric("Matching Profiles", len(filtered))
-
-    st.markdown("---")
-    st.subheader("Executive Search Results")
-
-    st.dataframe(
-        filtered[
+        industry = st.selectbox(
+            "Industry",
             [
-                "ID",
-                "Name",
-                "Current Title",
-                "Organization",
-                "Industry",
-                "Experience",
-                "Research Status"
-            ]
-        ],
-        use_container_width=True,
-        hide_index=True
-    )
+                "EdTech",
+                "K-12 Education",
+                "Higher Education",
+                "Technology",
+                "Consulting",
+                "Other",
+            ],
+        )
 
-    st.markdown("---")
-    st.subheader("Executive Profile Details")
+        col1, col2 = st.columns(2)
 
-    if filtered.empty:
-        st.warning("No matching executive profiles found.")
-        return
+        with col1:
+            years_experience = st.number_input(
+                "Years of Experience",
+                min_value=0,
+                max_value=70,
+                value=10,
+                step=1,
+            )
 
-    options = {
-        f"{row['Name']} — {row['Organization']} (ID {row['ID']})":
-        row["ID"]
-        for _, row in filtered.iterrows()
-    }
+        with col2:
+            team_size = st.number_input(
+                "Team Size",
+                min_value=0,
+                max_value=100000,
+                value=50,
+                step=1,
+            )
 
-    selected = st.selectbox(
-        "Choose an executive",
-        list(options.keys())
-    )
+        achievements = st.text_area(
+            "Key Achievements",
+            placeholder="Describe measurable achievements...",
+        )
 
-    executive_id = options[selected]
+        technical_expertise = st.text_area(
+            "Technical Expertise",
+            placeholder="List relevant areas of expertise...",
+        )
 
-    profile = filtered[
-        filtered["ID"] == executive_id
-    ].iloc[0]
+        business_impact = st.text_area(
+            "Business Impact",
+            placeholder="Describe the executive's organizational impact...",
+        )
 
-    st.markdown(f"### {profile['Name']}")
+        submitted = st.form_submit_button(
+            "SAVE EXECUTIVE PROFILE",
+            use_container_width=True,
+        )
 
-    st.write(f"**Title:** {profile['Current Title']}")
-    st.write(f"**Organization:** {profile['Organization']}")
-    st.write(f"**Industry:** {profile['Industry']}")
+    if submitted:
+        if not name.strip() or not current_title.strip() or not organization.strip():
+            st.error(
+                "Please enter the executive's name, current title, "
+                "and organization."
+            )
+            return
 
-    col1, col2 = st.columns(2)
-    col1.metric("Years of Experience", profile["Experience"])
-    col2.metric("Team Size", profile["Team Size"])
+        executive_data = {
+            "name": name.strip(),
+            "current_title": current_title.strip(),
+            "organization": organization.strip(),
+            "industry": industry,
+            "years_experience": int(years_experience),
+            "team_size": int(team_size),
+            "achievements": achievements.strip(),
+            "technical_expertise": technical_expertise.strip(),
+            "business_impact": business_impact.strip(),
+        }
 
-    st.subheader("Leadership Achievements")
-    st.write(profile["Achievements"] or "Not recorded.")
-
-    st.subheader("Technical Expertise")
-    st.write(profile["Technical Expertise"] or "Not recorded.")
-
-    st.subheader("Measurable Business Impact")
-    st.write(profile["Business Impact"] or "Not recorded.")
-
-    st.subheader("Research Status")
-    st.write(profile["Research Status"])
+        try:
+            database.add_executive(executive_data)
+            st.success(f"Executive profile saved successfully: {name.strip()}")
+            st.info(
+                "Next, open Executive Directory to confirm that "
+                "the profile appears."
+            )
+        except Exception as error:
+            st.error("The executive profile could not be saved.")
+            st.code(str(error))
