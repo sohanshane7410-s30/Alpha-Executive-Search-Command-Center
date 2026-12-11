@@ -8,6 +8,7 @@ from executive_discovery import executive_discovery_page
 from executive_directory import executive_directory_page
 from research_tracker import research_tracker_page
 from intelligence_research import intelligence_research_page
+from research_quality import research_quality_page
 
 
 st.set_page_config(
@@ -49,7 +50,8 @@ p, label, span {
 }
 
 .stButton > button,
-.stFormSubmitButton > button {
+.stFormSubmitButton > button,
+.stDownloadButton > button {
     background: linear-gradient(90deg, #087eae, #12b8d4);
     color: white;
     border: 1px solid #42d9ff;
@@ -59,7 +61,8 @@ p, label, span {
 }
 
 .stButton > button:hover,
-.stFormSubmitButton > button:hover {
+.stFormSubmitButton > button:hover,
+.stDownloadButton > button:hover {
     background: linear-gradient(90deg, #12b8d4, #087eae);
     border: 1px solid white;
     transform: translateY(-2px);
@@ -103,6 +106,7 @@ page = st.sidebar.radio(
         "Executive Directory",
         "Research Tracker",
         "Intelligence Research",
+        "Research Quality Audit",
         "About Project"
     ]
 )
@@ -228,7 +232,10 @@ if page == "Command Dashboard":
         st.markdown("### 04 — Intelligence Research")
         st.write("Record findings, sources, confidence, and verification.")
 
-        st.markdown("### 05 — Future Intelligence Modules")
+        st.markdown("### 05 — Research Quality Audit")
+        st.write("Review documentation gaps and evidence records.")
+
+        st.markdown("### 06 — Future Intelligence Modules")
         st.write("Talent mapping, evidence analysis, and opportunity matching.")
 
 
@@ -269,6 +276,15 @@ elif page == "Intelligence Research":
 
 
 # --------------------------------------------------
+# RESEARCH QUALITY AUDIT
+# --------------------------------------------------
+
+elif page == "Research Quality Audit":
+
+    research_quality_page()
+
+
+# --------------------------------------------------
 # ABOUT PROJECT
 # --------------------------------------------------
 
@@ -292,6 +308,8 @@ elif page == "About Project":
     - Source URL recording
     - Research confidence assessment
     - Verification status tracking
+    - Research documentation quality audits
+    - CSV audit exports
     """)
 
     st.warning(
