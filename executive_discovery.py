@@ -1,205 +1,151 @@
 
 import streamlit as st
-import pandas as pd
 
-from database import get_executives
+from database import add_executive
 
 
-def executive_directory_page():
+def executive_discovery_page():
 
-    st.title("EXECUTIVE INTELLIGENCE DIRECTORY")
-    st.subheader("Search, discover and investigate leadership talent")
+    st.title("EXECUTIVE DISCOVERY")
+    st.caption(
+        "Identify and register exceptional leadership talent "
+        "for structured executive intelligence research."
+    )
 
-    st.divider()
+    st.markdown("---")
 
-    records = get_executives()
+    st.subheader("01 — Executive Profile")
 
-    if not records:
-        st.warning("No executives found. Register executives using Executive Discovery.")
-        return
+    with st.form("executive_discovery_form"):
 
-    df = pd.DataFrame(
-        records,
-        columns=[
-            "ID",
-            "Name",
-            "Current Title",
-            "Organization",
+        name = st.text_input(
+            "Executive Full Name",
+            placeholder="Enter full name"
+        )
+
+        current_title = st.text_input(
+            "Current Professional Title",
+            placeholder="Example: Chief Academic Officer"
+        )
+
+        organization = st.text_input(
+            "Current Organization",
+            placeholder="Example: FutureLearn Academy"
+        )
+
+        industry = st.selectbox(
             "Industry",
-            "Experience",
-            "Team Size",
-            "Achievements",
-            "Technical Expertise",
-            "Business Impact",
-            "Research Status"
-        ]
-    )
-
-    # Search
-    st.header("SEARCH EXECUTIVES")
-
-    search = st.text_input(
-        "Search by name, title or organization",
-        placeholder="Enter executive name, job title or organization..."
-    )
-
-    # Filters
-    st.subheader("INTELLIGENCE FILTERS")
-
-    col1, col2, col3 = st.columns(3)
-
-    industries = ["All"] + sorted(
-        df["Industry"].dropna().astype(str).unique().tolist()
-    )
-
-    organizations = ["All"] + sorted(
-        df["Organization"].dropna().astype(str).unique().tolist()
-    )
-
-    statuses = ["All"] + sorted(
-        df["Research Status"].dropna().astype(str).unique().tolist()
-    )
-
-    with col1:
-        selected_industry = st.selectbox(
-            "Industry",
-            industries
+            [
+                "Education",
+                "EdTech",
+                "Technology",
+                "Healthcare",
+                "Finance",
+                "Consulting",
+                "Other"
+            ]
         )
 
-    with col2:
-        selected_organization = st.selectbox(
-            "Organization",
-            organizations
-        )
-
-    with col3:
-        selected_status = st.selectbox(
-            "Research Status",
-            statuses
-        )
-
-    # Apply search
-    filtered = df.copy()
-
-    if search.strip():
-        mask = (
-            filtered["Name"].str.contains(
-                search, case=False, na=False
-            )
-            | filtered["Current Title"].str.contains(
-                search, case=False, na=False
-            )
-            | filtered["Organization"].str.contains(
-                search, case=False, na=False
-            )
-        )
-        filtered = filtered[mask]
-
-    if selected_industry != "All":
-        filtered = filtered[
-            filtered["Industry"] == selected_industry
-        ]
-
-    if selected_organization != "All":
-        filtered = filtered[
-            filtered["Organization"] == selected_organization
-        ]
-
-    if selected_status != "All":
-        filtered = filtered[
-            filtered["Research Status"] == selected_status
-        ]
-
-    # Results
-    st.divider()
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.metric("TOTAL EXECUTIVES", len(df))
-
-    with col2:
-        st.metric("SEARCH RESULTS", len(filtered))
-
-    st.header("EXECUTIVE RECORDS")
-
-    if filtered.empty:
-        st.warning("No matching executives found.")
-
-    else:
-        st.dataframe(
-            filtered[
-                [
-                    "ID",
-                    "Name",
-                    "Current Title",
-                    "Organization",
-                    "Industry",
-                    "Experience",
-                    "Research Status"
-                ]
-            ],
-            use_container_width=True,
-            hide_index=True
-        )
-
-        st.divider()
-
-        st.header("EXECUTIVE PROFILE DETAILS")
-
-        selected_id = st.selectbox(
-            "Select an executive",
-            filtered["ID"].tolist(),
-            format_func=lambda x: (
-                f"{filtered.loc[filtered['ID'] == x, 'Name'].iloc[0]} "
-                f"— ID {x}"
-            )
-        )
-
-        executive = filtered[
-            filtered["ID"] == selected_id
-        ].iloc[0]
-
-        st.subheader(executive["Name"])
-
-        st.write(
-            f"**Position:** {executive['Current Title']}"
-        )
-
-        st.write(
-            f"**Organization:** {executive['Organization']}"
-        )
-
-        st.write(
-            f"**Industry:** {executive['Industry']}"
-        )
+        st.markdown("---")
+        st.subheader("02 — Leadership Experience")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.metric(
-                "YEARS OF EXPERIENCE",
-                executive["Experience"]
+            years_experience = st.number_input(
+                "Years of Professional Experience",
+                min_value=0,
+                max_value=60,
+                value=0,
+                step=1
             )
 
         with col2:
-            st.metric(
-                "TEAM SIZE",
-                executive["Team Size"]
+            team_size = st.number_input(
+                "Largest Team Led",
+                min_value=0,
+                max_value=100000,
+                value=0,
+                step=1
             )
 
-        st.subheader("KEY ACHIEVEMENTS")
-        st.write(executive["Achievements"] or "Not provided")
+        st.markdown("---")
+        st.subheader("03 — Executive Intelligence")
 
-        st.subheader("TECHNICAL EXPERTISE")
-        st.write(
-            executive["Technical Expertise"] or "Not provided"
+        achievements = st.text_area(
+            "Major Leadership Achievements",
+            placeholder=(
+                "Describe significant leadership achievements, "
+                "transformations, and measurable outcomes."
+            ),
+            height=130
         )
 
-        st.subheader("MEASURABLE BUSINESS IMPACT")
-        st.write(
-            executive["Business Impact"] or "Not provided"
+        technical_expertise = st.text_area(
+            "Technical and Domain Expertise",
+            placeholder=(
+                "Example: AI, digital learning, product strategy, "
+                "organizational transformation."
+            ),
+            height=100
         )
 
-        st.subheader("RESEARCH STATUS")
-        st.info(executive["Research Status"])
+        business_impact = st.text_area(
+            "Measurable Business Impact",
+            placeholder=(
+                "Describe documented business results, "
+                "organizational improvements, or measurable outcomes."
+            ),
+            height=130
+        )
+
+        st.markdown("---")
+
+        submitted = st.form_submit_button(
+            "REGISTER EXECUTIVE",
+            use_container_width=True
+        )
+
+        if submitted:
+
+            if not name.strip():
+                st.error("Executive name is required.")
+
+            else:
+
+                executive_data = {
+                    "name": name.strip(),
+                    "current_title": current_title.strip(),
+                    "organization": organization.strip(),
+                    "industry": industry,
+                    "years_experience": int(years_experience),
+                    "team_size": int(team_size),
+                    "achievements": achievements.strip(),
+                    "technical_expertise": technical_expertise.strip(),
+                    "business_impact": business_impact.strip(),
+                    "research_status": "New"
+                }
+
+                try:
+                    add_executive(executive_data)
+
+                    st.success(
+                        f"{name.strip()} has been registered successfully."
+                    )
+
+                    st.info(
+                        "The executive is now available in the "
+                        "Executive Directory and Research Workspace."
+                    )
+
+                except Exception as error:
+                    st.error(
+                        f"Unable to register executive: {error}"
+                    )
+
+    st.markdown("---")
+
+    st.caption(
+        "Research standard: Record factual information and distinguish "
+        "documented achievements from unverified claims."
+    )
