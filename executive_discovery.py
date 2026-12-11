@@ -8,27 +8,29 @@ def executive_discovery_page():
     st.title("Executive Discovery")
     st.subheader("Executive Intelligence Registration")
 
+    # Ensure entered text is clearly visible on white input fields.
     st.markdown("""
     <style>
-    .stTextArea label,
-    .stTextInput label,
-    .stSelectbox label,
-    .stNumberInput label {
+    [data-testid="stTextArea"] textarea,
+    [data-testid="stTextInput"] input {
+        color: #111827 !important;
+        -webkit-text-fill-color: #111827 !important;
+        background-color: #FFFFFF !important;
+        caret-color: #111827 !important;
+        font-size: 15px !important;
+    }
+
+    [data-testid="stTextArea"] textarea::placeholder,
+    [data-testid="stTextInput"] input::placeholder {
+        color: #64748B !important;
+        -webkit-text-fill-color: #64748B !important;
+        opacity: 1 !important;
+    }
+
+    [data-testid="stTextArea"] label,
+    [data-testid="stTextInput"] label {
         color: #EAF2FF !important;
         font-weight: 700 !important;
-    }
-
-    .stTextArea textarea,
-    .stTextInput input {
-        color: #FFFFFF !important;
-        background-color: #111827 !important;
-        caret-color: #00F5FF !important;
-    }
-
-    .stTextArea textarea::placeholder,
-    .stTextInput input::placeholder {
-        color: #A8B5CC !important;
-        opacity: 1 !important;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -66,6 +68,7 @@ def executive_discovery_page():
                 min_value=0,
                 max_value=70,
                 value=10,
+                step=1,
             )
 
         with col2:
@@ -74,35 +77,27 @@ def executive_discovery_page():
                 min_value=0,
                 max_value=100000,
                 value=50,
+                step=1,
             )
 
         st.markdown("### 2. Executive Intelligence")
 
         achievements = st.text_area(
             "Key Achievements",
-            placeholder=(
-                "Describe important accomplishments, "
-                "transformations, and measurable results..."
-            ),
-            height=140,
+            placeholder="Describe important accomplishments and measurable results...",
+            height=150,
         )
 
         technical_expertise = st.text_area(
             "Technical Expertise",
-            placeholder=(
-                "Describe expertise in AI, technology, "
-                "education systems, analytics, or other fields..."
-            ),
-            height=140,
+            placeholder="Describe expertise in AI, technology, analytics, and other fields...",
+            height=150,
         )
 
         business_impact = st.text_area(
             "Business Impact",
-            placeholder=(
-                "Describe measurable organizational results, "
-                "growth, efficiency improvements, or strategic impact..."
-            ),
-            height=140,
+            placeholder="Describe organizational improvements, growth, and measurable impact...",
+            height=150,
         )
 
         submitted = st.form_submit_button(
@@ -113,46 +108,43 @@ def executive_discovery_page():
     if submitted:
 
         if not name.strip() or not current_title.strip() or not organization.strip():
-            st.error(
-                "Please provide the executive's name, "
-                "current title, and organization."
-            )
-            return
+            st.error("Name, current title, and organization are required.")
 
-        executive_data = {
-            "name": name.strip(),
-            "current_title": current_title.strip(),
-            "organization": organization.strip(),
-            "industry": industry,
-            "years_experience": int(years_experience),
-            "team_size": int(team_size),
-            "achievements": achievements.strip(),
-            "technical_expertise": technical_expertise.strip(),
-            "business_impact": business_impact.strip(),
-        }
+        else:
+            executive_data = {
+                "name": name.strip(),
+                "current_title": current_title.strip(),
+                "organization": organization.strip(),
+                "industry": industry,
+                "years_experience": int(years_experience),
+                "team_size": int(team_size),
+                "achievements": achievements.strip(),
+                "technical_expertise": technical_expertise.strip(),
+                "business_impact": business_impact.strip(),
+            }
 
-        try:
-            database.add_executive(executive_data)
+            try:
+                database.add_executive(executive_data)
 
-            st.success(
-                f"Executive profile saved successfully: {name.strip()}"
-            )
+                st.success(
+                    f"Executive profile saved successfully: {name.strip()}"
+                )
 
-            st.markdown("### 3. Saved Information")
+                st.markdown("### 3. Saved Executive Intelligence")
 
-            st.markdown("**Key Achievements**")
-            st.text(achievements.strip() or "Not provided")
+                st.markdown("**Key Achievements**")
+                st.write(achievements.strip() or "Not provided")
 
-            st.markdown("**Technical Expertise**")
-            st.text(technical_expertise.strip() or "Not provided")
+                st.markdown("**Technical Expertise**")
+                st.write(technical_expertise.strip() or "Not provided")
 
-            st.markdown("**Business Impact**")
-            st.text(business_impact.strip() or "Not provided")
+                st.markdown("**Business Impact**")
+                st.write(business_impact.strip() or "Not provided")
 
-            st.info(
-                "Open Executive Directory to view the registered profile."
-            )
+                st.info(
+                    "Check Executive Directory to confirm the saved profile."
+                )
 
-        except Exception as error:
-            st.error("The executive profile could not be saved.")
-            st.code(str(error))
+            except Exception as error:
+                st.error("The executive profile could not be saved.")
+                st.code(str(error))
