@@ -4,6 +4,7 @@ import pandas as pd
 
 from database import initialize_database, get_executives
 from executive_discovery import executive_discovery_page
+from achievement_verification import achievement_verification_page
 
 
 # ==========================================
@@ -81,7 +82,7 @@ st.markdown("""
     color: #F1F5F9 !important;
 }
 
-/* TEXT INPUTS */
+/* INPUT FIELDS */
 .stTextInput input,
 .stTextArea textarea,
 .stNumberInput input,
@@ -131,7 +132,8 @@ section[data-testid="stSidebar"] h3 {
 }
 
 /* BUTTONS */
-.stButton button {
+.stButton button,
+.stFormSubmitButton button {
     background: linear-gradient(
         90deg,
         #0066FF,
@@ -144,7 +146,8 @@ section[data-testid="stSidebar"] h3 {
     transition: 0.3s ease !important;
 }
 
-.stButton button:hover {
+.stButton button:hover,
+.stFormSubmitButton button:hover {
     transform: translateY(-2px);
     box-shadow: 0 0 18px #00C6FF;
 }
@@ -212,13 +215,20 @@ page = st.sidebar.radio(
     [
         "Command Dashboard",
         "Executive Discovery",
+        "Achievement Verification",
         "About Project"
     ]
 )
 
 st.sidebar.markdown("---")
-st.sidebar.caption("Alpha Executive Intelligence Platform")
-st.sidebar.caption("Strategic Talent Research")
+
+st.sidebar.caption(
+    "Alpha Executive Intelligence Platform"
+)
+
+st.sidebar.caption(
+    "Strategic Talent Research"
+)
 
 
 # ==========================================
@@ -227,7 +237,9 @@ st.sidebar.caption("Strategic Talent Research")
 
 if page == "Command Dashboard":
 
-    st.title("🎯 Alpha Executive Search Command Center")
+    st.title(
+        "🎯 Alpha Executive Search Command Center"
+    )
 
     st.markdown("""
     ### Strategic Talent Intelligence Platform
@@ -247,6 +259,7 @@ if page == "Command Dashboard":
         total_executives = len(executives)
 
     except Exception as e:
+
         st.error("Could not retrieve executive records.")
         st.exception(e)
 
@@ -284,6 +297,7 @@ if page == "Command Dashboard":
         )
 
         try:
+
             records = [
                 dict(record)
                 if not isinstance(record, dict)
@@ -298,6 +312,7 @@ if page == "Command Dashboard":
             )
 
         except Exception:
+
             st.write(executives)
 
     else:
@@ -321,18 +336,19 @@ if page == "Command Dashboard":
             "Identify and document exceptional executives."
         )
 
-        st.subheader("📊 Strategic Talent Intelligence")
+        st.subheader("🏆 Achievement Verification")
 
         st.write(
-            "Analyze leadership experience and achievements."
+            "Document executive achievements and evaluate "
+            "supporting evidence."
         )
 
     with col2:
 
-        st.subheader("🧠 Leadership Intelligence")
+        st.subheader("📊 Strategic Talent Intelligence")
 
         st.write(
-            "Evaluate leadership capabilities and business impact."
+            "Analyze leadership experience and achievements."
         )
 
         st.subheader("🤝 Relationship Intelligence")
@@ -352,6 +368,15 @@ elif page == "Executive Discovery":
 
 
 # ==========================================
+# ACHIEVEMENT VERIFICATION
+# ==========================================
+
+elif page == "Achievement Verification":
+
+    achievement_verification_page()
+
+
+# ==========================================
 # ABOUT PROJECT
 # ==========================================
 
@@ -359,7 +384,9 @@ elif page == "About Project":
 
     st.title("About Alpha Executive Search")
 
-    st.header("Executive Intelligence Research Platform")
+    st.header(
+        "Executive Intelligence Research Platform"
+    )
 
     st.write("""
     This platform supports strategic executive research
@@ -374,6 +401,7 @@ elif page == "About Project":
     - Evaluate leadership experience.
     - Analyze technical expertise.
     - Document business impact.
+    - Verify achievement evidence.
     - Build executive relationships.
     - Generate structured intelligence reports.
     """)
