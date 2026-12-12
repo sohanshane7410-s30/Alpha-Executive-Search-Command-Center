@@ -48,6 +48,10 @@ def get_connection():
     return connection
 
 
+# ==========================================
+# DATABASE INITIALIZATION
+# ==========================================
+
 def initialize_verification_table():
     with get_connection() as connection:
         connection.execute("""
@@ -73,27 +77,14 @@ def initialize_verification_table():
 
 
 # ==========================================
-# EXECUTIVE DATA
-# ==========================================
-
-def get_executive_records():
-    with get_connection() as connection:
-        return connection.execute("""
-            SELECT id, name, current_title, organization
-            FROM executives
-            ORDER BY name ASC
-        """).fetchall()
-
-
-# ==========================================
 # SOURCE VALIDATION
 # ==========================================
 
 def validate_source_details(source_url, source_date):
+
     source_url = (source_url or "").strip()
     source_date = (source_date or "").strip()
 
-    # Validate URL when provided.
     if source_url:
         try:
             parsed_url = urlparse(source_url)
@@ -113,7 +104,6 @@ def validate_source_details(source_url, source_date):
                 "Source URL must be a valid HTTP or HTTPS link."
             )
 
-    # Validate date when provided.
     if source_date:
         try:
             parsed_date = datetime.strptime(source_date, "%Y-%m-%d")
@@ -125,6 +115,20 @@ def validate_source_details(source_url, source_date):
             raise ValueError(
                 "Publication date must be a valid date in YYYY-MM-DD format."
             )
+
+
+# ==========================================
+# EXECUTIVE DATA
+# ==========================================
+
+def get_executive_records():
+
+    with get_connection() as connection:
+        return connection.execute("""
+            SELECT id, name, current_title, organization
+            FROM executives
+            ORDER BY name ASC
+        """).fetchall()
 
 
 # ==========================================
@@ -227,7 +231,67 @@ def get_achievements(executive_id=None):
 
 
 # ==========================================
-# UPDATE VERIFICATION
+# EDIT EXISTING ACHIEVEMENT
+# ==========================================
+
+def update_achievement(data):
+
+    achievement_id = data.get("achievement_id")
+
+    if not achievement_id:
+        raise ValueError("Achievement ID is required.")
+
+    title = (data.get("achievement_title") or "").strip()
+    description = (data.get("achievement_description") or "").strip()
+
+    if not title:
+        raise ValueError("Achievement title is required.")
+
+    if not description:
+        raise ValueError("Achievement description is required.")
+
+    if data.get("confidence_level") not in CONFIDENCE_LEVELS:
+        raise ValueError("Invalid confidence level.")
+
+    source_url = (data.get("source_url") or "").strip()
+    source_date = (data.get("source_date") or "").strip()
+
+    validate_source_details(source_url, source_date)
+
+    with get_connection() as connection:
+
+        cursor = connection.execute("""
+            UPDATE achievement_verification
+            SET
+                achievement_title = ?,
+                achievement_description = ?,
+                claimed_business_impact = ?,
+                evidence_type = ?,
+                source_name = ?,
+                source_url = ?,
+                source_date = ?,
+                confidence_level = ?,
+                verification_notes = ?
+            WHERE id = ?
+        """, (
+            title,
+            description,
+            data.get("claimed_business_impact", ""),
+            data.get("evidence_type", ""),
+            data.get("source_name", ""),
+            source_url,
+            source_date,
+            data["confidence_level"],
+            data.get("verification_notes", ""),
+            achievement_id
+        ))
+
+        if cursor.rowcount == 0:
+            raise ValueError("Achievement record was not found.")
+
+
+# ==========================================
+# UPDATE VERIFICATION DECISION
 # ==========================================
 
 def update_achievement_status(achievement_id, status, notes):
@@ -236,6 +300,7 @@ def update_achievement_status(achievement_id, status, notes):
         raise ValueError("Invalid verification status.")
 
     with get_connection() as connection:
+
         cursor = connection.execute("""
             UPDATE achievement_verification
             SET
@@ -260,19 +325,15 @@ def calculate_evidence_score(record):
 
     score = 0
 
-    # Achievement description
     if record[4] and record[4].strip():
         score += 25
 
-    # Evidence type
     if record[6] and record[6].strip():
         score += 25
 
-    # Source name
     if record[7] and record[7].strip():
         score += 25
 
-    # Source URL
     if record[8] and record[8].strip():
         score += 25
 
@@ -321,7 +382,6 @@ def evidence_quality_dashboard(achievements):
     col3.metric("Pending Records", pending)
     col4.metric("Incomplete Records", incomplete)
 
-    # Completeness chart
     st.subheader("Evidence Completeness by Achievement")
 
     chart_data = pd.DataFrame({
@@ -338,7 +398,6 @@ def evidence_quality_dashboard(achievements):
         y_label="Completeness (%)"
     )
 
-    # Verification distribution
     st.subheader("Verification Status Distribution")
 
     status_counts = pd.Series(
@@ -347,7 +406,6 @@ def evidence_quality_dashboard(achievements):
 
     st.bar_chart(status_counts)
 
-    # Confidence distribution
     st.subheader("Research Confidence Distribution")
 
     confidence_counts = pd.Series(
@@ -356,12 +414,12 @@ def evidence_quality_dashboard(achievements):
 
     st.bar_chart(confidence_counts)
 
-    # Evidence quality table
     st.subheader("Evidence Quality Breakdown")
 
     quality_records = []
 
     for record, score in zip(achievements, scores):
+
         quality_records.append({
             "Executive": record[2],
             "Achievement": record[3],
@@ -381,6 +439,131 @@ def evidence_quality_dashboard(achievements):
         "not the truth or accuracy of an achievement claim. "
         "Verification requires independent assessment."
     )
+
+
+# ==========================================
+# ACHIEVEMENT EDITING INTERFACE
+# ==========================================
+
+def achievement_editing_interface(record):
+
+    achievement_id = record[0]
+
+    st.divider()
+    st.subheader("✏️ Edit Existing Achievement")
+
+    evidence_type = (
+        record[6]
+        if record[6] in EVIDENCE_TYPES
+        else "Other"
+    )
+
+    confidence_level = (
+        record[11]
+        if record[11] in CONFIDENCE_LEVELS
+        else "Medium"
+    )
+
+    with st.form(f"edit_achievement_form_{achievement_id}"):
+
+        edit_title = st.text_input(
+            "Achievement Title",
+            value=record[3] or "",
+            key=f"edit_title_{achievement_id}"
+        )
+
+        edit_description = st.text_area(
+            "Achievement Description",
+            value=record[4] or "",
+            height=120,
+            key=f"edit_description_{achievement_id}"
+        )
+
+        edit_impact = st.text_area(
+            "Claimed Business Impact",
+            value=record[5] or "",
+            height=100,
+            key=f"edit_impact_{achievement_id}"
+        )
+
+        st.markdown("#### Evidence Information")
+
+        edit_evidence_type = st.selectbox(
+            "Evidence Type",
+            EVIDENCE_TYPES,
+            index=EVIDENCE_TYPES.index(evidence_type),
+            key=f"edit_evidence_type_{achievement_id}"
+        )
+
+        edit_source_name = st.text_input(
+            "Source Name",
+            value=record[7] or "",
+            key=f"edit_source_name_{achievement_id}"
+        )
+
+        edit_source_url = st.text_input(
+            "Source URL",
+            value=record[8] or "",
+            key=f"edit_source_url_{achievement_id}"
+        )
+
+        edit_source_date = st.text_input(
+            "Source Publication Date",
+            value=record[9] or "",
+            placeholder="YYYY-MM-DD",
+            key=f"edit_source_date_{achievement_id}"
+        )
+
+        st.markdown("#### Research Assessment")
+
+        edit_confidence = st.selectbox(
+            "Researcher Confidence",
+            CONFIDENCE_LEVELS,
+            index=CONFIDENCE_LEVELS.index(confidence_level),
+            key=f"edit_confidence_{achievement_id}"
+        )
+
+        edit_notes = st.text_area(
+            "Researcher Notes",
+            value=record[12] or "",
+            height=120,
+            key=f"edit_notes_{achievement_id}"
+        )
+
+        submitted = st.form_submit_button(
+            "💾 Save Achievement Changes",
+            use_container_width=True
+        )
+
+        if submitted:
+
+            try:
+
+                update_achievement({
+                    "achievement_id": achievement_id,
+                    "achievement_title": edit_title,
+                    "achievement_description": edit_description,
+                    "claimed_business_impact": edit_impact,
+                    "evidence_type": edit_evidence_type,
+                    "source_name": edit_source_name,
+                    "source_url": edit_source_url,
+                    "source_date": edit_source_date,
+                    "confidence_level": edit_confidence,
+                    "verification_notes": edit_notes
+                })
+
+                st.success(
+                    f"Achievement ID {achievement_id} updated successfully."
+                )
+
+                st.rerun()
+
+            except ValueError as error:
+                st.warning(str(error))
+
+            except Exception as error:
+                st.error("Could not update the achievement.")
+                st.exception(error)
 
 
 # ==========================================
@@ -405,21 +588,26 @@ def achievement_verification_page():
     executives = get_executive_records()
 
     if not executives:
+
         st.warning(
             "No executives found. Add an executive through "
             "Executive Discovery before registering achievements."
         )
+
         return
 
     achievements = get_achievements()
 
-    # Analytics dashboard
+    # ======================================
+    # ANALYTICS
+    # ======================================
+
     evidence_quality_dashboard(achievements)
 
     st.divider()
 
     # ======================================
-    # REGISTER NEW ACHIEVEMENT
+    # REGISTER ACHIEVEMENT
     # ======================================
 
     st.header("➕ Register New Achievement")
@@ -471,17 +659,9 @@ def achievement_verification_page():
             placeholder="https://example.com/source"
         )
 
-        st.caption(
-            "Optional. When provided, use a complete HTTP or HTTPS link."
-        )
-
         source_date = st.text_input(
             "Source Publication Date",
             placeholder="YYYY-MM-DD"
-        )
-
-        st.caption(
-            "Optional. When provided, use a real date in YYYY-MM-DD format."
         )
 
         st.subheader("Verification Assessment")
@@ -499,10 +679,7 @@ def achievement_verification_page():
 
         verification_notes = st.text_area(
             "Researcher Notes",
-            placeholder=(
-                "Record what was checked, limitations, "
-                "and outstanding questions..."
-            ),
+            placeholder="Record what was checked, limitations, and outstanding questions...",
             height=100
         )
 
@@ -512,7 +689,9 @@ def achievement_verification_page():
         )
 
         if submitted:
+
             try:
+
                 add_achievement({
                     "executive_id": executive_options[selected_executive],
                     "achievement_title": achievement_title,
@@ -533,11 +712,9 @@ def achievement_verification_page():
             except ValueError as error:
                 st.warning(str(error))
 
-            except Exception:
-                st.error(
-                    "Could not save achievement due to an unexpected error."
-                )
-                st.exception(Exception)
+            except Exception as error:
+                st.error("Could not save achievement.")
+                st.exception(error)
 
     # ======================================
     # ACHIEVEMENT RECORDS
@@ -551,8 +728,10 @@ def achievement_verification_page():
     }
 
     for row in executives:
+
         filter_options[
-            f"{row[1]} (ID: {row[0]})"
+            f"{row[1]} — {row[3] or 'Organization not provided'} "
+            f"(ID: {row[0]})"
         ] = row[0]
 
     selected_filter = st.selectbox(
@@ -566,12 +745,15 @@ def achievement_verification_page():
     )
 
     if not filtered_records:
+
         st.info("No achievement records available yet.")
 
     else:
+
         display_data = []
 
         for row in filtered_records:
+
             display_data.append({
                 "ID": row[0],
                 "Executive": row[2],
@@ -590,17 +772,24 @@ def achievement_verification_page():
         )
 
         # ==================================
-        # INDIVIDUAL ACHIEVEMENT DETAILS
+        # ACHIEVEMENT DETAILS
         # ==================================
 
         st.divider()
         st.subheader("🔍 Achievement Details")
 
-        selected_achievement = st.selectbox(
-            "Select Achievement ID",
-            [row[0] for row in filtered_records],
+        record_options = {
+            f"{row[3]} (ID: {row[0]})": row[0]
+            for row in filtered_records
+        }
+
+        selected_record_label = st.selectbox(
+            "Select Achievement",
+            list(record_options.keys()),
             key="achievement_details"
         )
+
+        selected_achievement = record_options[selected_record_label]
 
         selected_record = next(
             row for row in filtered_records
@@ -609,6 +798,7 @@ def achievement_verification_page():
 
         st.markdown(f"### {selected_record[3]}")
 
+        st.write("**Achievement ID:**", selected_record[0])
         st.write("**Executive:**", selected_record[2])
         st.write("**Achievement Description:**", selected_record[4])
 
@@ -654,7 +844,7 @@ def achievement_verification_page():
 
         st.caption(
             f"{score}% documentation completeness. "
-            "This is not a measure of whether the claim is true."
+            "This does not establish whether the claim is true."
         )
 
         st.write(
@@ -663,13 +853,19 @@ def achievement_verification_page():
         )
 
         # ==================================
-        # UPDATE VERIFICATION
+        # EDIT ACHIEVEMENT
+        # ==================================
+
+        achievement_editing_interface(selected_record)
+
+        # ==================================
+        # UPDATE VERIFICATION DECISION
         # ==================================
 
         st.divider()
         st.subheader("Update Verification Decision")
 
-        with st.form("update_achievement_form"):
+        with st.form(f"update_verification_form_{selected_achievement}"):
 
             current_status = selected_record[10]
 
@@ -680,13 +876,15 @@ def achievement_verification_page():
                     VERIFICATION_STATUSES.index(current_status)
                     if current_status in VERIFICATION_STATUSES
                     else 0
-                )
+                ),
+                key=f"new_status_{selected_achievement}"
             )
 
             new_notes = st.text_area(
-                "Updated Verification Notes",
+                "Verification Notes",
                 value=selected_record[12] or "",
-                height=120
+                height=120,
+                key=f"verification_notes_{selected_achievement}"
             )
 
             update_button = st.form_submit_button(
@@ -695,7 +893,9 @@ def achievement_verification_page():
             )
 
             if update_button:
+
                 try:
+
                     update_achievement_status(
                         selected_achievement,
                         new_status,
@@ -705,16 +905,15 @@ def achievement_verification_page():
                     st.success(
                         "Verification record updated successfully."
                     )
+
                     st.rerun()
 
                 except ValueError as error:
                     st.warning(str(error))
 
-                except Exception:
-                    st.error(
-                        "Verification update failed due to an unexpected error."
-                    )
-                    st.exception(Exception)
+                except Exception as error:
+                    st.error("Verification update failed.")
+                    st.exception(error)
 
     # ======================================
     # FOOTER
