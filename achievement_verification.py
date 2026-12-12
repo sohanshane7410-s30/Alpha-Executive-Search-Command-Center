@@ -532,9 +532,17 @@ def achievement_verification_page():
 
                 st.rerun()
 
+            except ValueError as e:
+
+                # Show expected validation errors without a traceback.
+                st.warning(str(e))
+
             except Exception as e:
 
-                st.error("Could not save achievement.")
+                # Keep detailed diagnostics for unexpected application errors.
+                st.error(
+                    "Could not save achievement due to an unexpected error."
+                )
                 st.exception(e)
 
     # ======================================
@@ -734,9 +742,15 @@ def achievement_verification_page():
 
                     st.rerun()
 
+                except ValueError as e:
+
+                    st.warning(str(e))
+
                 except Exception as e:
 
-                    st.error("Update failed.")
+                    st.error(
+                        "Verification update failed due to an unexpected error."
+                    )
                     st.exception(e)
 
     # ======================================
