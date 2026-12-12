@@ -27,12 +27,20 @@ VERIFICATION_STATUSES = [
 ]
 
 
+# ==========================================
+# DATABASE CONNECTION
+# ==========================================
+
 def get_connection():
     connection = sqlite3.connect(DB_PATH)
     connection.execute("PRAGMA foreign_keys = ON")
     connection.row_factory = sqlite3.Row
     return connection
 
+
+# ==========================================
+# DATABASE INITIALIZATION
+# ==========================================
 
 def initialize_database():
 
@@ -55,7 +63,6 @@ def initialize_database():
             )
         """)
 
-        # Safely upgrade existing databases.
         existing_columns = {
             row["name"]
             for row in connection.execute(
@@ -94,10 +101,28 @@ def initialize_database():
         """)
 
 
+# ==========================================
+# ADD EXECUTIVE
+# ==========================================
+
 def add_executive(data):
 
-    research_status = data.get("research_status", "New")
-    confidence_level = data.get("confidence_level", "Medium")
+    name = data["name"].strip()
+    organization = data.get("organization", "").strip()
+
+    research_status = data.get(
+        "research_status", "New"
+    )
+
+    confidence_level = data.get(
+        "confidence_level", "Medium"
+    )
+
+    if not name:
+        raise ValueError("Executive name is required.")
+
+    if not organization:
+        raise ValueError("Organization is required.")
 
     if research_status not in RESEARCH_STATUSES:
         raise ValueError("Invalid research status.")
@@ -106,6 +131,26 @@ def add_executive(data):
         raise ValueError("Invalid confidence level.")
 
     with get_connection() as connection:
+
+        # Prevent duplicate executive registrations.
+        existing = connection.execute("""
+            SELECT id
+            FROM executives
+            WHERE LOWER(TRIM(name)) = LOWER(TRIM(?))
+            AND LOWER(TRIM(organization)) = LOWER(TRIM(?))
+            LIMIT 1
+        """, (
+            name,
+            organization
+        )).fetchone()
+
+        if existing:
+
+            raise ValueError(
+                f"Duplicate executive detected! "
+                f"Existing Executive ID: {existing['id']}. "
+                "Please use the existing profile."
+            )
 
         cursor = connection.execute("""
             INSERT INTO executives (
@@ -123,9 +168,9 @@ def add_executive(data):
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
-            data["name"],
+            name,
             data.get("current_title", ""),
-            data.get("organization", ""),
+            organization,
             data.get("industry", ""),
             data.get("years_experience", 0),
             data.get("team_size", 0),
@@ -138,6 +183,10 @@ def add_executive(data):
 
         return cursor.lastrowid
 
+
+# ==========================================
+# GET ALL EXECUTIVES
+# ==========================================
 
 def get_executives():
 
@@ -152,18 +201,48 @@ def get_executives():
         return cursor.fetchall()
 
 
+# ==========================================
+# GET EXECUTIVE BY ID
+# ==========================================
+
 def get_executive_by_id(executive_id):
 
     with get_connection() as connection:
 
-        cursor = connection.execute("""
+        return connection.execute("""
             SELECT *
             FROM executives
             WHERE id = ?
-        """, (executive_id,))
+        """, (executive_id,)).fetchone()
 
-        return cursor.fetchone()
 
+# ==========================================
+# SEARCH EXECUTIVES
+# ==========================================
+
+def search_executives(search_term):
+
+    search_term = search_term.strip()
+
+    with get_connection() as connection:
+
+        return connection.execute("""
+            SELECT *
+            FROM executives
+            WHERE LOWER(name) LIKE LOWER(?)
+               OR LOWER(organization) LIKE LOWER(?)
+               OR LOWER(current_title) LIKE LOWER(?)
+            ORDER BY name
+        """, (
+            f"%{search_term}%",
+            f"%{search_term}%",
+            f"%{search_term}%"
+        )).fetchall()
+
+
+# ==========================================
+# UPDATE RESEARCH STATUS
+# ==========================================
 
 def update_research_status(executive_id, status):
 
@@ -178,6 +257,10 @@ def update_research_status(executive_id, status):
             WHERE id = ?
         """, (status, executive_id))
 
+
+# ==========================================
+# UPDATE RESEARCH DETAILS
+# ==========================================
 
 def update_executive_research_details(
     executive_id,
@@ -204,6 +287,49 @@ def update_executive_research_details(
             executive_id
         ))
 
+
+# ==========================================
+# UPDATE EXECUTIVE PROFILE
+# ==========================================
+
+def update_executive(executive_id, data):
+
+    with get_connection() as connection:
+
+        connection.execute("""
+            UPDATE executives
+            SET
+                name = ?,
+                current_title = ?,
+                organization = ?,
+                industry = ?,
+                years_experience = ?,
+                team_size = ?,
+                achievements = ?,
+                technical_expertise = ?,
+                business_impact = ?,
+                research_status = ?,
+                confidence_level = ?
+            WHERE id = ?
+        """, (
+            data["name"],
+            data.get("current_title", ""),
+            data.get("organization", ""),
+            data.get("industry", ""),
+            data.get("years_experience", 0),
+            data.get("team_size", 0),
+            data.get("achievements", ""),
+            data.get("technical_expertise", ""),
+            data.get("business_impact", ""),
+            data.get("research_status", "New"),
+            data.get("confidence_level", "Medium"),
+            executive_id
+        ))
+
+
+# ==========================================
+# ADD RESEARCH NOTE
+# ==========================================
 
 def add_research_note(data):
 
@@ -251,6 +377,10 @@ def add_research_note(data):
         ))
 
 
+# ==========================================
+# GET RESEARCH NOTES
+# ==========================================
+
 def get_research_notes(executive_id=None):
 
     with get_connection() as connection:
@@ -275,19 +405,30 @@ def get_research_notes(executive_id=None):
 
         if executive_id is not None:
 
-            query += """
-                WHERE research_notes.executive_id = ?
-            """
-
-            cursor = connection.execute(
-                query + " ORDER BY research_notes.id DESC",
+            return connection.execute(
+                query + """
+                    WHERE research_notes.executive_id = ?
+                    ORDER BY research_notes.id DESC
+                """,
                 (executive_id,)
-            )
+            ).fetchall()
 
-        else:
+        return connection.execute(
+            query + """
+                ORDER BY research_notes.id DESC
+            """
+        ).fetchall()
 
-            cursor = connection.execute(
-                query + " ORDER BY research_notes.id DESC"
-            )
 
-        return cursor.fetchall()
+# ==========================================
+# DELETE EXECUTIVE
+# ==========================================
+
+def delete_executive(executive_id):
+
+    with get_connection() as connection:
+
+        connection.execute("""
+            DELETE FROM executives
+            WHERE id = ?
+        """, (executive_id,))
