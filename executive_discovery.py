@@ -5,13 +5,18 @@ import database
 
 def executive_discovery_page():
     st.title("🔎 Executive Discovery")
-    st.write("Discover, register, and manage executive profiles.")
-
+    st.write("Discover, register, edit, and manage executive profiles.")
     st.divider()
 
-    tab1, tab2 = st.tabs(["➕ Register Executive", "✏️ Edit Executive Profile"])
+    tab1, tab2, tab3 = st.tabs([
+        "➕ Register Executive",
+        "✏️ Edit Executive Profile",
+        "🗑️ Delete Executive"
+    ])
 
-    # REGISTER NEW EXECUTIVE
+    executives = database.get_executives()
+
+    # REGISTER EXECUTIVE
     with tab1:
         st.subheader("Register New Executive")
 
@@ -67,28 +72,22 @@ def executive_discovery_page():
                 except Exception as error:
                     st.error(f"Could not save executive: {error}")
 
-    # EDIT EXISTING EXECUTIVE
+    # EDIT EXECUTIVE
     with tab2:
         st.subheader("Edit Existing Executive")
-
-        executives = database.get_executives()
 
         if not executives:
             st.info("No executive profiles found. Register an executive first.")
         else:
-            executive_options = {}
-
-            for executive in executives:
-                executive_id = executive["id"]
-                label = (
-                    f'{executive["name"]} — '
-                    f'{executive["organization"]} (ID: {executive_id})'
-                )
-                executive_options[label] = executive_id
+            executive_options = {
+                f'{e["name"]} — {e["organization"]} (ID: {e["id"]})': e["id"]
+                for e in executives
+            }
 
             selected_label = st.selectbox(
                 "Select an executive",
-                list(executive_options.keys())
+                list(executive_options.keys()),
+                key="edit_executive_selection"
             )
 
             selected_id = executive_options[selected_label]
@@ -122,27 +121,25 @@ def executive_discovery_page():
                     )
 
                     edit_achievements = st.text_area(
-                        "Key Achievements",
-                        value=profile["achievements"] or ""
+                        "Key Achievements", value=profile["achievements"] or ""
                     )
                     edit_expertise = st.text_area(
                         "Technical Expertise",
                         value=profile["technical_expertise"] or ""
                     )
                     edit_impact = st.text_area(
-                        "Business Impact",
-                        value=profile["business_impact"] or ""
+                        "Business Impact", value=profile["business_impact"] or ""
                     )
+
+                    current_status = profile["research_status"] or "New"
+                    current_confidence = profile["confidence_level"] or "Medium"
 
                     edit_status = st.selectbox(
                         "Research Status",
                         database.RESEARCH_STATUSES,
                         index=(
-                            database.RESEARCH_STATUSES.index(
-                                profile["research_status"]
-                            )
-                            if profile["research_status"] in database.RESEARCH_STATUSES
-                            else 0
+                            database.RESEARCH_STATUSES.index(current_status)
+                            if current_status in database.RESEARCH_STATUSES else 0
                         )
                     )
 
@@ -150,11 +147,8 @@ def executive_discovery_page():
                         "Confidence Level",
                         database.CONFIDENCE_LEVELS,
                         index=(
-                            database.CONFIDENCE_LEVELS.index(
-                                profile["confidence_level"]
-                            )
-                            if profile["confidence_level"] in database.CONFIDENCE_LEVELS
-                            else 0
+                            database.CONFIDENCE_LEVELS.index(current_confidence)
+                            if current_confidence in database.CONFIDENCE_LEVELS else 0
                         )
                     )
 
@@ -189,3 +183,58 @@ def executive_discovery_page():
                             st.rerun()
                         except Exception as error:
                             st.error(f"Could not update profile: {error}")
+
+    # DELETE EXECUTIVE
+    with tab3:
+        st.subheader("Delete Executive Profile")
+        st.warning(
+            "Deletion is permanent. The selected executive profile and its "
+            "associated research notes may also be deleted."
+        )
+
+        if not executives:
+            st.info("There are no executive profiles to delete.")
+        else:
+            delete_options = {
+                f'{e["name"]} — {e["organization"]} (ID: {e["id"]})': e["id"]
+                for e in executives
+            }
+
+            delete_label = st.selectbox(
+                "Select the executive to delete",
+                list(delete_options.keys()),
+                key="delete_executive_selection"
+            )
+
+            delete_id = delete_options[delete_label]
+            delete_profile = database.get_executive_by_id(delete_id)
+
+            if delete_profile:
+                st.markdown("#### Selected Executive")
+                st.write(f'**Name:** {delete_profile["name"]}')
+                st.write(f'**Title:** {delete_profile["current_title"]}')
+                st.write(f'**Organization:** {delete_profile["organization"]}')
+                st.write(f'**Executive ID:** {delete_profile["id"]}')
+
+                st.divider()
+
+                confirmation = st.checkbox(
+                    "I understand this action is permanent and want to delete this profile.",
+                    key=f"confirm_delete_{delete_id}"
+                )
+
+                if st.button(
+                    "🗑️ Permanently Delete Executive",
+                    type="primary",
+                    disabled=not confirmation,
+                    key=f"delete_button_{delete_id}"
+                ):
+                    try:
+                        database.delete_executive(delete_id)
+                        st.success(
+                            f'Executive profile "{delete_profile["name"]}" '
+                            "was deleted."
+                        )
+                        st.rerun()
+                    except Exception as error:
+                        st.error(f"Could not delete executive: {error}")
