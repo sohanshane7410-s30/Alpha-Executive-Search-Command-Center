@@ -19,29 +19,69 @@ st.set_page_config(
 
 
 # ==========================================
-# CUSTOM DESIGN AND CSS
+# CUSTOM CSS
 # ==========================================
 
 st.markdown("""
 <style>
 
-/* Main background */
+/* GLOBAL BACKGROUND */
 .stApp {
-    background: linear-gradient(135deg, #080d1c, #111b32, #101827);
-    color: #ffffff;
+    background: linear-gradient(
+        135deg,
+        #080d1c,
+        #111b32,
+        #101827
+    );
+    color: #F1F5F9 !important;
 }
 
-/* Headings */
-h1, h2, h3 {
-    color: #00e5ff !important;
+/* MAIN HEADINGS */
+.stApp h1 {
+    color: #00E5FF !important;
+    font-size: 38px !important;
+    font-weight: 900 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
 }
 
-/* General text */
-p, label, span {
-    color: inherit;
+/* SECTION HEADINGS */
+.stApp h2 {
+    color: #FFD700 !important;
+    font-size: 30px !important;
+    font-weight: 800 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
 }
 
-/* Text input fields */
+/* SUBHEADINGS */
+.stApp h3 {
+    color: #FF8C42 !important;
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+/* SMALL HEADINGS */
+.stApp h4,
+.stApp h5,
+.stApp h6 {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+/* GENERAL TEXT */
+.stApp p,
+.stApp li,
+.stApp label,
+.stApp [data-testid="stMarkdownContainer"] {
+    color: #F1F5F9 !important;
+}
+
+/* TEXT INPUTS */
 .stTextInput input,
 .stTextArea textarea,
 .stNumberInput input,
@@ -49,69 +89,91 @@ p, label, span {
 .stTimeInput input {
     color: #000000 !important;
     -webkit-text-fill-color: #000000 !important;
-    background-color: #ffffff !important;
+    background-color: #FFFFFF !important;
     caret-color: #000000 !important;
 }
 
-/* Select boxes */
-.stSelectbox div[data-baseweb="select"] {
-    background-color: #ffffff !important;
-    color: #000000 !important;
-}
-
-.stSelectbox div[data-baseweb="select"] * {
-    color: #000000 !important;
-}
-
-/* Multiselect */
-.stMultiSelect div[data-baseweb="select"] * {
-    color: #000000 !important;
-}
-
-/* Placeholder */
+/* PLACEHOLDER */
 .stTextInput input::placeholder,
 .stTextArea textarea::placeholder {
     color: #666666 !important;
     -webkit-text-fill-color: #666666 !important;
 }
 
-/* Sidebar */
-section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #101a30, #080d1c);
+/* SELECT BOX */
+.stSelectbox div[data-baseweb="select"] {
+    background-color: #FFFFFF !important;
 }
 
-/* Buttons */
+.stSelectbox div[data-baseweb="select"] * {
+    color: #000000 !important;
+}
+
+/* MULTISELECT */
+.stMultiSelect div[data-baseweb="select"] * {
+    color: #000000 !important;
+}
+
+/* SIDEBAR */
+section[data-testid="stSidebar"] {
+    background: linear-gradient(
+        180deg,
+        #101a30,
+        #080d1c
+    );
+}
+
+section[data-testid="stSidebar"] h1,
+section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3 {
+    color: #00E5FF !important;
+    font-weight: 800 !important;
+}
+
+/* BUTTONS */
 .stButton button {
-    background: linear-gradient(90deg, #0066ff, #00c6ff);
-    color: white !important;
-    border: none;
-    border-radius: 10px;
-    font-weight: bold;
-    transition: 0.3s;
+    background: linear-gradient(
+        90deg,
+        #0066FF,
+        #00C6FF
+    ) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 10px !important;
+    font-weight: 800 !important;
+    transition: 0.3s ease !important;
 }
 
 .stButton button:hover {
     transform: translateY(-2px);
-    box-shadow: 0 0 15px #00c6ff;
+    box-shadow: 0 0 18px #00C6FF;
 }
 
-/* Metrics */
+/* METRICS */
 [data-testid="stMetric"] {
-    background: #17243b;
+    background: #17243B !important;
     padding: 18px;
     border-radius: 12px;
-    border: 1px solid #00bcd4;
+    border: 1px solid #00BCD4;
 }
 
-/* Dataframes */
+[data-testid="stMetricLabel"] {
+    color: #FFFFFF !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #00E5FF !important;
+}
+
+/* DATAFRAME */
 .stDataFrame {
-    border: 1px solid #00bcd4;
+    border: 1px solid #00BCD4;
     border-radius: 10px;
 }
 
-/* Horizontal separator */
+/* DIVIDERS */
 hr {
-    border-color: #00bcd4;
+    border-color: #00BCD4 !important;
 }
 
 </style>
@@ -124,6 +186,7 @@ hr {
 
 try:
     initialize_database()
+
 except Exception as e:
     st.error("Database initialization failed.")
     st.exception(e)
@@ -136,8 +199,11 @@ except Exception as e:
 
 st.sidebar.markdown("""
 # 🎯 ALPHA
+
 ## EXECUTIVE SEARCH
+
 ### COMMAND CENTER
+
 ---
 """)
 
@@ -152,7 +218,7 @@ page = st.sidebar.radio(
 
 st.sidebar.markdown("---")
 st.sidebar.caption("Alpha Executive Intelligence Platform")
-st.sidebar.caption("Built for strategic talent research")
+st.sidebar.caption("Strategic Talent Research")
 
 
 # ==========================================
@@ -183,6 +249,7 @@ if page == "Command Dashboard":
     except Exception as e:
         st.error("Could not retrieve executive records.")
         st.exception(e)
+
         executives = []
         total_executives = 0
 
@@ -196,7 +263,7 @@ if page == "Command Dashboard":
 
     with col2:
         st.metric(
-            "Intelligence Platform",
+            "Platform Status",
             "ACTIVE"
         )
 
@@ -208,7 +275,7 @@ if page == "Command Dashboard":
 
     st.markdown("---")
 
-    st.subheader("Executive Intelligence Overview")
+    st.header("Executive Intelligence Overview")
 
     if total_executives > 0:
 
@@ -218,7 +285,8 @@ if page == "Command Dashboard":
 
         try:
             records = [
-                dict(record) if not isinstance(record, dict)
+                dict(record)
+                if not isinstance(record, dict)
                 else record
                 for record in executives
             ]
@@ -233,6 +301,7 @@ if page == "Command Dashboard":
             st.write(executives)
 
     else:
+
         st.info(
             "No executives found. Visit Executive Discovery "
             "to add your first executive."
@@ -240,31 +309,37 @@ if page == "Command Dashboard":
 
     st.markdown("---")
 
-    st.subheader("Platform Capabilities")
+    st.header("Platform Capabilities")
 
     col1, col2 = st.columns(2)
 
     with col1:
-        st.markdown("""
-        **🔎 Executive Discovery**
 
-        Identify and document exceptional executives.
+        st.subheader("🔎 Executive Discovery")
 
-        **📊 Strategic Talent Intelligence**
+        st.write(
+            "Identify and document exceptional executives."
+        )
 
-        Analyze leadership experience and achievements.
-        """)
+        st.subheader("📊 Strategic Talent Intelligence")
+
+        st.write(
+            "Analyze leadership experience and achievements."
+        )
 
     with col2:
-        st.markdown("""
-        **🧠 Leadership Intelligence**
 
-        Evaluate leadership capabilities and business impact.
+        st.subheader("🧠 Leadership Intelligence")
 
-        **🤝 Relationship Intelligence**
+        st.write(
+            "Evaluate leadership capabilities and business impact."
+        )
 
-        Build and manage executive relationships.
-        """)
+        st.subheader("🤝 Relationship Intelligence")
+
+        st.write(
+            "Build and manage executive relationships."
+        )
 
 
 # ==========================================
@@ -284,14 +359,16 @@ elif page == "About Project":
 
     st.title("About Alpha Executive Search")
 
+    st.header("Executive Intelligence Research Platform")
+
+    st.write("""
+    This platform supports strategic executive research
+    and talent intelligence.
+    """)
+
+    st.subheader("Core Objectives")
+
     st.markdown("""
-    ### Executive Intelligence Research Platform
-
-    This platform is designed to support strategic executive
-    research and talent intelligence.
-
-    **Core objectives:**
-
     - Discover exceptional executives.
     - Research professional achievements.
     - Evaluate leadership experience.
@@ -299,21 +376,19 @@ elif page == "About Project":
     - Document business impact.
     - Build executive relationships.
     - Generate structured intelligence reports.
+    """)
 
-    ### Technology Stack
+    st.subheader("Technology Stack")
 
+    st.markdown("""
     - Python
     - Streamlit
     - SQLite
     - Pandas
-
-    ### Project Philosophy
-
-    Exceptional talent discovery requires more than collecting
-    names and job titles. It requires evidence, research,
-    judgment, and strategic thinking.
     """)
 
     st.markdown("---")
 
-    st.info("Alpha Executive Search Command Center")
+    st.success(
+        "Alpha Executive Search Command Center"
+    )
