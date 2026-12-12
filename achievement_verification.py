@@ -1,5 +1,4 @@
 
-
 import sqlite3
 from pathlib import Path
 
@@ -30,12 +29,22 @@ EVIDENCE_TYPES = [
     "Other"
 ]
 
+CONFIDENCE_LEVELS = [
+    "Low",
+    "Medium",
+    "High"
+]
+
 
 def get_connection():
     connection = sqlite3.connect(DB_PATH)
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
 
+
+# ==========================================
+# DATABASE INITIALIZATION
+# ==========================================
 
 def initialize_verification_table():
 
@@ -44,29 +53,17 @@ def initialize_verification_table():
         connection.execute("""
             CREATE TABLE IF NOT EXISTS achievement_verification (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-
                 executive_id INTEGER NOT NULL,
-
                 achievement_title TEXT NOT NULL,
-
                 achievement_description TEXT NOT NULL,
-
                 claimed_business_impact TEXT,
-
                 evidence_type TEXT,
-
                 source_name TEXT,
-
                 source_url TEXT,
-
                 source_date TEXT,
-
                 verification_status TEXT DEFAULT 'Not Checked',
-
                 confidence_level TEXT DEFAULT 'Medium',
-
                 verification_notes TEXT,
-
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
                 FOREIGN KEY (executive_id)
@@ -108,6 +105,9 @@ def add_achievement(data):
 
     if data.get("verification_status") not in VERIFICATION_STATUSES:
         raise ValueError("Invalid verification status.")
+
+    if data.get("confidence_level") not in CONFIDENCE_LEVELS:
+        raise ValueError("Invalid confidence level.")
 
     with get_connection() as connection:
 
@@ -163,7 +163,9 @@ def get_achievements(executive_id=None):
             a.confidence_level,
             a.verification_notes,
             a.created_at
+
         FROM achievement_verification a
+
         JOIN executives e
             ON a.executive_id = e.id
     """
@@ -184,7 +186,11 @@ def get_achievements(executive_id=None):
 # UPDATE VERIFICATION
 # ==========================================
 
-def update_achievement_status(achievement_id, status, notes):
+def update_achievement_status(
+    achievement_id,
+    status,
+    notes
+):
 
     if status not in VERIFICATION_STATUSES:
         raise ValueError("Invalid verification status.")
@@ -193,9 +199,11 @@ def update_achievement_status(achievement_id, status, notes):
 
         connection.execute("""
             UPDATE achievement_verification
+
             SET
                 verification_status = ?,
                 verification_notes = ?
+
             WHERE id = ?
         """, (
             status,
@@ -232,6 +240,151 @@ def calculate_evidence_score(record):
 
 
 # ==========================================
+# EVIDENCE QUALITY ANALYTICS
+# ==========================================
+
+def evidence_quality_dashboard(achievements):
+
+    st.markdown("---")
+
+    st.header("📊 Evidence Quality Analytics")
+
+    if not achievements:
+
+        st.info(
+            "No evidence records available for analysis."
+        )
+
+        return
+
+    scores = [
+        calculate_evidence_score(record)
+        for record in achievements
+    ]
+
+    average_score = sum(scores) / len(scores)
+
+    verified = sum(
+        1 for record in achievements
+        if record[10] == "Verified"
+    )
+
+    pending = sum(
+        1 for record in achievements
+        if record[10] == "Pending"
+    )
+
+    incomplete = sum(
+        1 for score in scores
+        if score < 75
+    )
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric(
+        "Average Completeness",
+        f"{average_score:.1f}%"
+    )
+
+    col2.metric(
+        "Verified Records",
+        verified
+    )
+
+    col3.metric(
+        "Pending Records",
+        pending
+    )
+
+    col4.metric(
+        "Incomplete Records",
+        incomplete
+    )
+
+    # ======================================
+    # COMPLETENESS CHART
+    # ======================================
+
+    st.subheader(
+        "Evidence Completeness by Achievement"
+    )
+
+    chart_data = pd.DataFrame({
+        "Achievement": [
+            f"{record[3][:30]} (ID: {record[0]})"
+            for record in achievements
+        ],
+        "Completeness": scores
+    })
+
+    st.bar_chart(
+        chart_data.set_index("Achievement"),
+        y="Completeness",
+        y_label="Completeness (%)"
+    )
+
+    # ======================================
+    # VERIFICATION DISTRIBUTION
+    # ======================================
+
+    st.subheader(
+        "Verification Status Distribution"
+    )
+
+    status_counts = pd.Series(
+        [record[10] for record in achievements]
+    ).value_counts()
+
+    st.bar_chart(status_counts)
+
+    # ======================================
+    # CONFIDENCE DISTRIBUTION
+    # ======================================
+
+    st.subheader(
+        "Research Confidence Distribution"
+    )
+
+    confidence_counts = pd.Series(
+        [record[11] for record in achievements]
+    ).value_counts()
+
+    st.bar_chart(confidence_counts)
+
+    # ======================================
+    # RECORD QUALITY TABLE
+    # ======================================
+
+    st.subheader(
+        "Evidence Quality Breakdown"
+    )
+
+    quality_records = []
+
+    for record, score in zip(achievements, scores):
+
+        quality_records.append({
+            "Executive": record[2],
+            "Achievement": record[3],
+            "Evidence Completeness": f"{score}%",
+            "Verification": record[10],
+            "Confidence": record[11]
+        })
+
+    st.dataframe(
+        pd.DataFrame(quality_records),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.caption(
+        "Completeness measures documentation coverage, "
+        "not the truth or accuracy of an achievement claim. "
+        "Verification requires independent assessment."
+    )
+
+
+# ==========================================
 # MAIN PAGE
 # ==========================================
 
@@ -239,7 +392,9 @@ def achievement_verification_page():
 
     initialize_verification_table()
 
-    st.title("🏆 Achievement Verification Center")
+    st.title(
+        "🏆 Achievement Verification Center"
+    )
 
     st.markdown("""
     ### Executive Achievement Intelligence
@@ -263,29 +418,11 @@ def achievement_verification_page():
 
     achievements = get_achievements()
 
-    total = len(achievements)
+    # ======================================
+    # ANALYTICS DASHBOARD
+    # ======================================
 
-    verified = sum(
-        1 for row in achievements
-        if row[10] == "Verified"
-    )
-
-    pending = sum(
-        1 for row in achievements
-        if row[10] == "Pending"
-    )
-
-    not_checked = sum(
-        1 for row in achievements
-        if row[10] == "Not Checked"
-    )
-
-    col1, col2, col3, col4 = st.columns(4)
-
-    col1.metric("Total Achievements", total)
-    col2.metric("Verified", verified)
-    col3.metric("Pending", pending)
-    col4.metric("Not Checked", not_checked)
+    evidence_quality_dashboard(achievements)
 
     st.markdown("---")
 
@@ -296,7 +433,8 @@ def achievement_verification_page():
     st.header("➕ Register New Achievement")
 
     executive_options = {
-        f"{row[1]} | {row[2] or 'Title not provided'} | {row[3] or 'Organization not provided'}": row[0]
+        f"{row[1]} | {row[2] or 'Title not provided'} | "
+        f"{row[3] or 'Organization not provided'}": row[0]
         for row in executives
     }
 
@@ -343,7 +481,7 @@ def achievement_verification_page():
 
         source_date = st.text_input(
             "Source Publication Date",
-            placeholder="YYYY-MM-DD or approximate date"
+            placeholder="YYYY-MM-DD"
         )
 
         st.subheader("Verification Assessment")
@@ -355,7 +493,7 @@ def achievement_verification_page():
 
         confidence_level = st.selectbox(
             "Researcher Confidence",
-            ["Low", "Medium", "High"],
+            CONFIDENCE_LEVELS,
             index=1
         )
 
@@ -388,7 +526,9 @@ def achievement_verification_page():
                     "verification_notes": verification_notes
                 })
 
-                st.success("Achievement saved successfully!")
+                st.success(
+                    "Achievement saved successfully!"
+                )
 
                 st.rerun()
 
@@ -398,7 +538,7 @@ def achievement_verification_page():
                 st.exception(e)
 
     # ======================================
-    # ACHIEVEMENT FILTER
+    # ACHIEVEMENT RECORDS
     # ======================================
 
     st.markdown("---")
@@ -410,7 +550,10 @@ def achievement_verification_page():
     }
 
     for row in executives:
-        filter_options[f"{row[1]} (ID: {row[0]})"] = row[0]
+
+        filter_options[
+            f"{row[1]} (ID: {row[0]})"
+        ] = row[0]
 
     selected_filter = st.selectbox(
         "Filter by Executive",
@@ -424,7 +567,9 @@ def achievement_verification_page():
 
     if not filtered_records:
 
-        st.info("No achievement records available yet.")
+        st.info(
+            "No achievement records available yet."
+        )
 
     else:
 
@@ -440,7 +585,7 @@ def achievement_verification_page():
                 "Source": row[7],
                 "Status": row[10],
                 "Confidence": row[11],
-                "Evidence Completeness": (
+                "Completeness": (
                     f"{calculate_evidence_score(row)}%"
                 )
             })
@@ -457,7 +602,9 @@ def achievement_verification_page():
 
         st.markdown("---")
 
-        st.subheader("🔍 Achievement Details")
+        st.subheader(
+            "🔍 Achievement Details"
+        )
 
         selected_achievement = st.selectbox(
             "Select Achievement ID",
@@ -470,9 +617,14 @@ def achievement_verification_page():
             if row[0] == selected_achievement
         )
 
-        st.markdown(f"### {selected_record[3]}")
+        st.markdown(
+            f"### {selected_record[3]}"
+        )
 
-        st.write("**Executive:**", selected_record[2])
+        st.write(
+            "**Executive:**",
+            selected_record[2]
+        )
 
         st.write(
             "**Achievement Description:**",
@@ -495,6 +647,7 @@ def achievement_verification_page():
         )
 
         if selected_record[8]:
+
             st.markdown(
                 f"[Open Evidence Source]({selected_record[8]})"
             )
@@ -514,9 +667,13 @@ def achievement_verification_page():
             selected_record[11]
         )
 
-        score = calculate_evidence_score(selected_record)
+        score = calculate_evidence_score(
+            selected_record
+        )
 
-        st.write("**Evidence Documentation Completeness**")
+        st.write(
+            "**Evidence Documentation Completeness**"
+        )
 
         st.progress(score / 100)
 
@@ -531,12 +688,14 @@ def achievement_verification_page():
         )
 
         # ==================================
-        # UPDATE VERIFICATION STATUS
+        # UPDATE VERIFICATION
         # ==================================
 
         st.markdown("---")
 
-        st.subheader("Update Verification Decision")
+        st.subheader(
+            "Update Verification Decision"
+        )
 
         with st.form("update_achievement_form"):
 
